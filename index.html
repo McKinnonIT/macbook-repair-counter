@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Days since last MacBook repair</title>
+<style>
+  :root {
+    --card: #2b2b2b;
+    --text: #f3f5f8;
+    --muted: #b6b6b6;
+    --red: #e86a6a;
+    --amber: #f5c451;
+    --green: #8fd19e;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  :root[data-theme="light"] {
+    --card: #ffffff;
+    --text: #141a24;
+    --muted: #4d5563;
+    --red: #b42318;
+    --amber: #a15c07;
+    --green: #217a3c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--card);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: clamp(8px, 3vmin, 24px);
+  }
+  .days { font-size: clamp(36px, 22vmin, 140px); font-weight: 700; line-height: 1; }
+  .label { font-size: clamp(11px, 5vmin, 28px); color: var(--muted); margin-top: 0.3em; }
+  .red { color: var(--red); }
+  .amber { color: var(--amber); }
+  .green { color: var(--green); }
+</style>
+</head>
+<body>
+  <div class="days" id="days">–</div>
+  <div class="label" id="label">days since last MacBook repair</div>
+
+<script>
+var params = new URLSearchParams(location.search);
+var theme = (params.get("theme") || "dark").toLowerCase();
+document.documentElement.setAttribute("data-theme", theme === "light" ? "light" : "dark");
+
+var AMBER_FROM = parseInt(params.get("amber") || "7", 10);
+var GREEN_FROM = parseInt(params.get("green") || "30", 10);
+var lastRepair = null;
+
+function render() {
+  var el = document.getElementById("days");
+  if (!lastRepair) { el.textContent = "–"; el.className = "days"; return; }
+  var days = Math.max(0, Math.floor((Date.now() - lastRepair.getTime()) / 86400000));
+  el.textContent = days;
+  el.className = "days " + (days >= GREEN_FROM ? "green" : days >= AMBER_FROM ? "amber" : "red");
+  document.getElementById("label").textContent =
+    (days === 1 ? "day" : "days") + " since last MacBook repair";
+}
+
+function load() {
+  fetch("data.json?t=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var t = d.last_repair ? new Date(d.last_repair) : null;
+      if (t && !isNaN(t)) lastRepair = t;
+      render();
+    })
+    .catch(render);
+}
+
+load();
+setInterval(load, 10 * 60 * 1000);
+setInterval(render, 60 * 1000);
+</script>
+</body>
+</html>
