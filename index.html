@@ -35,10 +35,10 @@
     justify-content: center;
     text-align: center;
     overflow: hidden;
-    padding: 3vmin;
+    padding: 0;
   }
   .days { font-weight: 700; line-height: 0.9; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-  .label { color: var(--muted); white-space: nowrap; margin-top: 0.15em; line-height: 1.1; }
+  .label { color: var(--muted); white-space: nowrap; margin-top: 0.05em; line-height: 1.1; }
   .red { color: var(--red); }
   .amber { color: var(--amber); }
   .green { color: var(--green); }
@@ -68,17 +68,17 @@ function render() {
   fit();
 }
 
-/* Size the number and label to fill the tile: the number takes ~72% of the
-   height, the label ~14%, and neither may be wider than 94% of the width. */
+/* Size the number and label to fill the tile: the number takes ~80% of the
+   height, the label ~13%, and neither may be wider than 97% of the width. */
 function fitOne(el, maxH, maxW) {
   el.style.fontSize = "100px";
   var w = el.scrollWidth || 1;
   el.style.fontSize = Math.floor(Math.min(maxH, 100 * maxW / w)) + "px";
 }
 function fit() {
-  var H = window.innerHeight * 0.94, W = window.innerWidth * 0.94;
-  fitOne(document.getElementById("days"), H * 0.72 / 0.9, W);
-  fitOne(document.getElementById("label"), H * 0.14 / 1.1, W);
+  var H = window.innerHeight, W = window.innerWidth * 0.97;
+  fitOne(document.getElementById("days"), H * 0.80 / 0.9, W);
+  fitOne(document.getElementById("label"), H * 0.13 / 1.1, W);
 }
 window.addEventListener("resize", fit);
 
