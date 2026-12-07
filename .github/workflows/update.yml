@@ -1,0 +1,49 @@
+name: Update last repair date
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch last repair date from Shelf
+        env:
+          SHELF_URL: ${{ vars.SHELF_URL }}
+          SHELF_TOKEN: ${{ secrets.SHELF_TOKEN }}
+        run: python3 fetch.py > data.json
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data.json; then
+            echo "No change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git commit -m "chore: update last repair date"
+          git push
+
+      - name: Ping healthcheck
+        if: success()
+        env:
+          HC_PING_URL: ${{ secrets.HC_PING_URL }}
+        run: '[ -z "$HC_PING_URL" ] || curl -fsS -m 10 --retry 3 "$HC_PING_URL"'
+
+      - name: Report failure to healthcheck
+        if: failure()
+        env:
+          HC_PING_URL: ${{ secrets.HC_PING_URL }}
+        run: '[ -z "$HC_PING_URL" ] || curl -fsS -m 10 --retry 3 "$HC_PING_URL/fail"'
