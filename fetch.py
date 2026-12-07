@@ -22,10 +22,18 @@ MAX_PAGES = 10
 def get(path):
     req = urllib.request.Request(
         BASE + path,
-        headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/json"},
+        headers={
+            "Authorization": f"Bearer {TOKEN}",
+            "Accept": "application/json",
+            "User-Agent": "macbook-repair-counter",
+        },
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        body = e.read(300).decode("utf-8", "replace")
+        sys.exit(f"{e.code} from {path} (server: {e.headers.get('Server')}): {body}")
 
 
 def is_mac(asset_id, cache={}):
