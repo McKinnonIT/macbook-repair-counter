@@ -34,10 +34,11 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: clamp(8px, 3vmin, 24px);
+    overflow: hidden;
+    padding: 3vmin;
   }
-  .days { font-size: clamp(36px, 22vmin, 140px); font-weight: 700; line-height: 1; }
-  .label { font-size: clamp(11px, 5vmin, 28px); color: var(--muted); margin-top: 0.3em; }
+  .days { font-weight: 700; line-height: 0.9; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .label { color: var(--muted); white-space: nowrap; margin-top: 0.15em; line-height: 1.1; }
   .red { color: var(--red); }
   .amber { color: var(--amber); }
   .green { color: var(--green); }
@@ -58,13 +59,28 @@ var lastRepair = null;
 
 function render() {
   var el = document.getElementById("days");
-  if (!lastRepair) { el.textContent = "–"; el.className = "days"; return; }
+  if (!lastRepair) { el.textContent = "–"; el.className = "days"; fit(); return; }
   var days = Math.max(0, Math.floor((Date.now() - lastRepair.getTime()) / 86400000));
   el.textContent = days;
   el.className = "days " + (days >= GREEN_FROM ? "green" : days >= AMBER_FROM ? "amber" : "red");
   document.getElementById("label").textContent =
     (days === 1 ? "day" : "days") + " since last MacBook repair";
+  fit();
 }
+
+/* Size the number and label to fill the tile: the number takes ~72% of the
+   height, the label ~14%, and neither may be wider than 94% of the width. */
+function fitOne(el, maxH, maxW) {
+  el.style.fontSize = "100px";
+  var w = el.scrollWidth || 1;
+  el.style.fontSize = Math.floor(Math.min(maxH, 100 * maxW / w)) + "px";
+}
+function fit() {
+  var H = window.innerHeight * 0.94, W = window.innerWidth * 0.94;
+  fitOne(document.getElementById("days"), H * 0.72 / 0.9, W);
+  fitOne(document.getElementById("label"), H * 0.14 / 1.1, W);
+}
+window.addEventListener("resize", fit);
 
 function load() {
   fetch("data.json?t=" + Date.now(), { cache: "no-store" })
