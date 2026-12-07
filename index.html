@@ -8,7 +8,7 @@
   :root {
     --card: #2b2b2b;
     --text: #f3f5f8;
-    --muted: #b6b6b6;
+    --muted: #d0d0d0;
     --red: #e86a6a;
     --amber: #f5c451;
     --green: #8fd19e;
@@ -17,36 +17,39 @@
   :root[data-theme="light"] {
     --card: #ffffff;
     --text: #141a24;
-    --muted: #4d5563;
+    --muted: #39414f;
     --red: #b42318;
     --amber: #a15c07;
     --green: #217a3c;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
   body {
     background: var(--card);
     color: var(--text);
     font-family: var(--font);
     -webkit-font-smoothing: antialiased;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    text-align: center;
-    overflow: hidden;
-    padding: 0;
   }
+  #wrap { display: flex; align-items: center; justify-content: center; }
+  #wrap.stack { flex-direction: column; text-align: center; }
+  #wrap.side { flex-direction: row; text-align: left; }
   .days { font-weight: 700; line-height: 0.9; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-  .label { color: var(--muted); white-space: nowrap; margin-top: 0.05em; line-height: 1.1; }
+  .label { color: var(--muted); font-weight: 600; white-space: nowrap; line-height: 1.1; }
   .red { color: var(--red); }
   .amber { color: var(--amber); }
   .green { color: var(--green); }
+  #measure { position: absolute; visibility: hidden; white-space: nowrap; left: -9999px; top: 0; height: 0; overflow: hidden; }
 </style>
 </head>
 <body>
-  <div class="days" id="days">–</div>
-  <div class="label" id="label">days since last MacBook repair</div>
+  <div id="wrap" class="stack">
+    <div class="days" id="days">–</div>
+    <div class="label" id="label"></div>
+  </div>
+  <div id="measure"></div>
 
 <script>
 var params = new URLSearchParams(location.search);
@@ -56,29 +59,82 @@ document.documentElement.setAttribute("data-theme", theme === "light" ? "light" 
 var AMBER_FROM = parseInt(params.get("amber") || "7", 10);
 var GREEN_FROM = parseInt(params.get("green") || "30", 10);
 var lastRepair = null;
+var unit = "days";
 
 function render() {
   var el = document.getElementById("days");
-  if (!lastRepair) { el.textContent = "–"; el.className = "days"; fit(); return; }
-  var days = Math.max(0, Math.floor((Date.now() - lastRepair.getTime()) / 86400000));
-  el.textContent = days;
-  el.className = "days " + (days >= GREEN_FROM ? "green" : days >= AMBER_FROM ? "amber" : "red");
-  document.getElementById("label").textContent =
-    (days === 1 ? "day" : "days") + " since last MacBook repair";
+  if (!lastRepair) {
+    el.textContent = "–";
+    el.className = "days";
+  } else {
+    var days = Math.max(0, Math.floor((Date.now() - lastRepair.getTime()) / 86400000));
+    el.textContent = days;
+    el.className = "days " + (days >= GREEN_FROM ? "green" : days >= AMBER_FROM ? "amber" : "red");
+    unit = days === 1 ? "day" : "days";
+  }
   fit();
 }
 
-/* Size the number and label to fill the tile: the number takes ~80% of the
-   height, the label ~13%, and neither may be wider than 97% of the width. */
-function fitOne(el, maxH, maxW) {
-  el.style.fontSize = "100px";
-  var w = el.scrollWidth || 1;
-  el.style.fontSize = Math.floor(Math.min(maxH, 100 * maxW / w)) + "px";
+/* Width of each line at a 1px font, for a given weight. */
+function widthAt1px(lines, weight) {
+  var m = document.getElementById("measure");
+  m.style.fontWeight = weight;
+  m.style.fontSize = "100px";
+  var max = 0;
+  for (var i = 0; i < lines.length; i++) {
+    m.textContent = lines[i];
+    max = Math.max(max, m.getBoundingClientRect().width);
+  }
+  return max / 100;
 }
+
+/* Try every layout and keep the one whose label is biggest while the number
+   stays at least ~2.5x the label: label under the number on 1 or 2 lines,
+   or beside it on 2 or 3 lines. */
 function fit() {
-  var H = window.innerHeight, W = window.innerWidth * 0.97;
-  fitOne(document.getElementById("days"), H * 0.80 / 0.9, W);
-  fitOne(document.getElementById("label"), H * 0.13 / 1.1, W);
+  var W = window.innerWidth * 0.95, H = window.innerHeight * 0.92;
+  var daysEl = document.getElementById("days");
+  var numW = widthAt1px([daysEl.textContent], 700) * 0.98;
+  var variants = [
+    [unit + " since last MacBook repair"],
+    [unit + " since last", "MacBook repair"],
+    [unit + " since", "last MacBook", "repair"]
+  ];
+  var best = null;
+  function consider(layout, lines, ns, ls) {
+    if (ns <= 0 || ls <= 0) return;
+    var score = Math.min(ns, 2.5 * ls) + 0.01 * ns;
+    if (!best || score > best.score) best = { layout: layout, lines: lines, ns: ns, ls: ls, score: score };
+  }
+  for (var v = 0; v < variants.length; v++) {
+    var lines = variants[v], L = lines.length;
+    var labW = widthAt1px(lines, 600);
+    if (L <= 2) {
+      for (var f = 0.45; f <= 0.85; f += 0.02) {
+        var ns = Math.min(f * H / 0.9, W / numW);
+        var ls = Math.min((1 - f - 0.03) * H / (1.1 * L), W / labW);
+        consider("stack", lines, ns, ls);
+      }
+    }
+    if (L >= 2) {
+      for (var g = 0.3; g <= 0.75; g += 0.02) {
+        var ns2 = Math.min(H / 0.9, g * W / numW);
+        var ls2 = Math.min(H / (1.1 * L), (1 - g - 0.04) * W / labW);
+        consider("side", lines, ns2, ls2);
+      }
+    }
+  }
+  var wrap = document.getElementById("wrap");
+  var label = document.getElementById("label");
+  wrap.className = best.layout;
+  label.innerHTML = "";
+  best.lines.forEach(function (t, i) {
+    if (i) label.appendChild(document.createElement("br"));
+    label.appendChild(document.createTextNode(t));
+  });
+  daysEl.style.fontSize = Math.floor(best.ns) + "px";
+  label.style.fontSize = Math.floor(best.ls) + "px";
+  label.style.margin = best.layout === "side" ? "0 0 0 " + Math.round(best.ls * 0.5) + "px" : "0";
 }
 window.addEventListener("resize", fit);
 
@@ -93,6 +149,7 @@ function load() {
     .catch(render);
 }
 
+render();
 load();
 setInterval(load, 10 * 60 * 1000);
 setInterval(render, 60 * 1000);
