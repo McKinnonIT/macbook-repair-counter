@@ -47,7 +47,7 @@
 <body>
   <div id="wrap" class="stack">
     <div class="days" id="days">–</div>
-    <div class="label" id="label"></div>
+    <div class="label" id="label">days since last MacBook repair</div>
   </div>
   <div id="measure"></div>
 
@@ -92,7 +92,11 @@ function widthAt1px(lines, weight) {
    stays at least ~2.5x the label: label under the number on 1 or 2 lines,
    or beside it on 2 or 3 lines. */
 function fit() {
+  try { doFit(); } catch (e) { /* never let sizing stop the data from loading */ }
+}
+function doFit() {
   var W = window.innerWidth * 0.95, H = window.innerHeight * 0.92;
+  if (W < 10 || H < 10) return; /* frame not laid out yet; resize will call again */
   var daysEl = document.getElementById("days");
   var numW = widthAt1px([daysEl.textContent], 700) * 0.98;
   var variants = [
@@ -124,6 +128,7 @@ function fit() {
       }
     }
   }
+  if (!best) return;
   var wrap = document.getElementById("wrap");
   var label = document.getElementById("label");
   wrap.className = best.layout;
@@ -137,6 +142,7 @@ function fit() {
   label.style.margin = best.layout === "side" ? "0 0 0 " + Math.round(best.ls * 0.5) + "px" : "0";
 }
 window.addEventListener("resize", fit);
+window.addEventListener("load", fit);
 
 function load() {
   fetch("data.json?t=" + Date.now(), { cache: "no-store" })
