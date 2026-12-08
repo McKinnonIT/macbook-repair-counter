@@ -47,7 +47,7 @@
 <body>
   <div id="wrap" class="stack">
     <div class="days" id="days">–</div>
-    <div class="label" id="label">days since last MacBook repair</div>
+    <div class="label" id="label">Days Since Last MacBook Repair</div>
   </div>
   <div id="measure"></div>
 
@@ -59,7 +59,7 @@ document.documentElement.setAttribute("data-theme", theme === "light" ? "light" 
 var AMBER_FROM = parseInt(params.get("amber") || "7", 10);
 var GREEN_FROM = parseInt(params.get("green") || "30", 10);
 var lastRepair = null;
-var unit = "days";
+var unit = "Days";
 
 function render() {
   var el = document.getElementById("days");
@@ -70,7 +70,7 @@ function render() {
     var days = Math.max(0, Math.floor((Date.now() - lastRepair.getTime()) / 86400000));
     el.textContent = days;
     el.className = "days " + (days >= GREEN_FROM ? "green" : days >= AMBER_FROM ? "amber" : "red");
-    unit = days === 1 ? "day" : "days";
+    unit = days === 1 ? "Day" : "Days";
   }
   fit();
 }
@@ -100,9 +100,9 @@ function doFit() {
   var daysEl = document.getElementById("days");
   var numW = widthAt1px([daysEl.textContent], 700) * 0.98;
   var variants = [
-    [unit + " since last MacBook repair"],
-    [unit + " since last", "MacBook repair"],
-    [unit + " since", "last MacBook", "repair"]
+    [unit + " Since Last MacBook Repair"],
+    [unit + " Since Last", "MacBook Repair"],
+    [unit + " Since", "Last MacBook", "Repair"]
   ];
   var best = null;
   function consider(layout, lines, ns, ls) {
